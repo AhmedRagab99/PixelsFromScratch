@@ -69,11 +69,11 @@ private:
     int ax = 7, ay = 3;
     int bx = 12, by = 37;
     int cx = 62, cy = 53;
-
     std::vector<Point> points = {
         {ax, ay, bx, by}, {cx, cy, bx, by}, {cx, cy, ax, ay}, {ax, ay, cx, cy}};
     std::vector<Color> colors = {Color::Blue(), Color::Green(), Color::Red(),
                                  Color::Yellow()};
+
     for (int i = 0; i < points.size(); i++) {
       drawLine(points[i], fb, colors[i]);
     }
@@ -84,10 +84,27 @@ private:
   }
 
   void drawLine(Point point, FrameBuffer &frame, Color color) {
-    for (float t = 0; t < 1; t += 0.02) {
-      int x = std::round(point.ax + t * (point.bx - point.ax));
-      int y = std::round(point.ay + t * (point.by - point.ay));
-      frame.setPixel(x, y, color);
+    bool steep = abs(point.ax - point.bx) < abs(point.ay - point.by);
+    if (steep) {
+      std::swap(point.ax, point.ay);
+      std::swap(point.bx, point.by);
+    }
+    if (point.ax > point.bx) { // make it left−to−right
+      std::swap(point.ax, point.bx);
+      std::swap(point.ay, point.by);
+    }
+    int y = point.ay;
+    int ierror = 0;
+    for (int x = point.ax; x <= point.bx; x++) {
+      // int y = std::round(point.ay + (point.by - point.ay) * t);
+      if (steep) {
+        frame.setPixel(y, x, color);
+      } else {
+        frame.setPixel(x, y, color);
+      }
+      ierror += 2 * std::abs(point.by - point.ay);
+      y += (point.by > point.ay ? 1 : -1) * (ierror > point.bx - point.ax);
+      ierror -= 2 * (point.bx - point.ax) * (ierror > point.bx - point.ax);
     }
   }
   void initWindow() {
