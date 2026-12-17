@@ -7,7 +7,6 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-
     glm::glm
     SDL3::SDL3
 )

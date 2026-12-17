@@ -13,7 +13,8 @@ struct Color {
   static constexpr Color White() { return {255, 255, 255, 255}; }
   static constexpr Color Red() { return {255, 0, 0, 255}; }
   static constexpr Color Green() { return {0, 255, 0, 255}; }
-  static constexpr Color Blue() { return {0, 0, 255, 255}; }
+  static constexpr Color Yellow() { return {0, 200, 255, 255}; }
+  static constexpr Color Blue() { return {255, 128, 64, 255}; }
 };
 
 static_assert(sizeof(Color) == 4, "Color must be tightly packed to 4 bytes");

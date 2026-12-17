@@ -3,6 +3,9 @@
 #include "SDL3/SDL.h"
 #include <iostream>
 
+struct Point {
+  int ax, ay, bx, by;
+};
 class MainApplication {
 
 public:
@@ -19,8 +22,8 @@ private:
   const uint32_t WIDTH = 800;
   const uint32_t HEIGHT = 600;
 
+  FrameBuffer fb = FrameBuffer(WIDTH, HEIGHT);
   void mainLoop() {
-    FrameBuffer fb(WIDTH, HEIGHT);
 
     bool running = true;
 
@@ -40,17 +43,45 @@ private:
       // clear the screen
       fb.clear();
       // 2. Draw pixels
-      for (int y = 200; y < 400; ++y) {
-        for (int x = 300; x < 500; ++x) {
-          fb.setPixel(x, y, {255, 90, 50, 255});
-        }
-      }
+      // for (int y = 200; y < 400; ++y) {
+      //   for (int x = 300; x < 500; ++x) {
+      //     fb.setPixel(x, y, {255, 90, 50, 255});
+      //   }
+      // }
+
+      drawLines();
 
       // draw into sdl texture and present
       SDL_UpdateTexture(screenTexture, nullptr, fb.data(), fb.pitch());
       SDL_RenderClear(renderer);
       SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
       SDL_RenderPresent(renderer);
+    }
+  }
+
+  void drawLines() {
+    int ax = 7, ay = 3;
+    int bx = 12, by = 37;
+    int cx = 62, cy = 53;
+
+    std::vector<Point> points = {
+        {ax, ay, bx, by}, {cx, cy, bx, by}, {cx, cy, ax, ay}, {ax, ay, cx, cy}};
+    std::vector<Color> colors = {Color::Blue(), Color::Green(), Color::Red(),
+                                 Color::Yellow()};
+    for (int i = 0; i <= points.size(); i++) {
+      drawLine(points[i], fb, colors[i]);
+    }
+
+    fb.setPixel(ax, ay, Color::White());
+    fb.setPixel(bx, by, Color::White());
+    fb.setPixel(cx, cy, Color::White());
+  }
+
+  void drawLine(Point point, FrameBuffer &frame, Color color) {
+    for (float t = 0; t < 1; t += 0.2) {
+      float xt = point.ax + t * (point.bx - point.ax);
+      float yt = point.ay + t * (point.by - point.ay);
+      frame.setPixel(xt, yt, color);
     }
   }
   void initWindow() {
