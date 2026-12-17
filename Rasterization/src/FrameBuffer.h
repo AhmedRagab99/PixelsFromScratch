@@ -32,12 +32,23 @@ public:
     std::fill(pixels.begin(), pixels.end(), c);
   }
 
+  void resize(int w, int h) {
+    if (w <= 0 || h <= 0)
+      return;
+    width = w;
+    height = h;
+    pixels.resize(width * height);
+  }
+
   void setPixel(int x, int y, Color c) {
     if (x < 0 || x >= width || y < 0 || y >= height)
       return;
-    pixels[y * width + x] = c;
+    // pixels[y * width + x] = c;
+    pixels[(height - 1 - y) * width + x] = c;
   }
 
   const void *data() const { return pixels.data(); }
   int pitch() const { return width * sizeof(Color); }
+  int getWidth() const { return width; }
+  int getHeight() const { return height; }
 };

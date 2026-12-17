@@ -19,8 +19,9 @@ private:
   SDL_Window *window;
   SDL_Renderer *renderer;
   SDL_Texture *screenTexture;
-  const uint32_t WIDTH = 800;
-  const uint32_t HEIGHT = 600;
+
+  uint32_t WIDTH = 64;
+  uint32_t HEIGHT = 64;
 
   FrameBuffer fb = FrameBuffer(WIDTH, HEIGHT);
   void mainLoop() {
@@ -35,6 +36,17 @@ private:
         case SDL_EVENT_QUIT:
           running = false;
           break;
+        case SDL_EVENT_WINDOW_RESIZED: {
+          WIDTH = event.window.data1;
+          HEIGHT = event.window.data2;
+          fb.resize(WIDTH, HEIGHT);
+          SDL_DestroyTexture(screenTexture);
+          screenTexture =
+              SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32,
+                                SDL_TEXTUREACCESS_STREAMING, WIDTH, HEIGHT);
+          SDL_SetTextureScaleMode(screenTexture, SDL_SCALEMODE_NEAREST);
+          break;
+        }
         default:
           break;
         }
@@ -42,12 +54,6 @@ private:
 
       // clear the screen
       fb.clear();
-      // 2. Draw pixels
-      // for (int y = 200; y < 400; ++y) {
-      //   for (int x = 300; x < 500; ++x) {
-      //     fb.setPixel(x, y, {255, 90, 50, 255});
-      //   }
-      // }
 
       drawLines();
 
@@ -68,7 +74,7 @@ private:
         {ax, ay, bx, by}, {cx, cy, bx, by}, {cx, cy, ax, ay}, {ax, ay, cx, cy}};
     std::vector<Color> colors = {Color::Blue(), Color::Green(), Color::Red(),
                                  Color::Yellow()};
-    for (int i = 0; i <= points.size(); i++) {
+    for (int i = 0; i < points.size(); i++) {
       drawLine(points[i], fb, colors[i]);
     }
 
@@ -78,10 +84,10 @@ private:
   }
 
   void drawLine(Point point, FrameBuffer &frame, Color color) {
-    for (float t = 0; t < 1; t += 0.2) {
-      float xt = point.ax + t * (point.bx - point.ax);
-      float yt = point.ay + t * (point.by - point.ay);
-      frame.setPixel(xt, yt, color);
+    for (float t = 0; t < 1; t += 0.02) {
+      int x = std::round(point.ax + t * (point.bx - point.ax));
+      int y = std::round(point.ay + t * (point.by - point.ay));
+      frame.setPixel(x, y, color);
     }
   }
   void initWindow() {
@@ -90,7 +96,8 @@ private:
       throw std::runtime_error("sdl init failed ");
     }
 
-    window = SDL_CreateWindow("my rasterizer screen", WIDTH, HEIGHT, 0);
+    window = SDL_CreateWindow("my rasterizer screen", WIDTH, HEIGHT,
+                              SDL_WINDOW_RESIZABLE);
     renderer = SDL_CreateRenderer(window, nullptr);
     screenTexture =
         SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32,
@@ -106,13 +113,14 @@ private:
   // terminate the application and free the memory
   void terminate() {
 
-    if (window) {
+    if (window || renderer || screenTexture) {
       SDL_DestroyWindow(window);
       SDL_DestroyTexture(screenTexture);
       SDL_DestroyRenderer(renderer);
 
       window = nullptr;
       renderer = nullptr;
+      screenTexture = nullptr;
     }
     SDL_Quit();
   }
