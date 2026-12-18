@@ -16,6 +16,7 @@ class MainApplication {
 public:
   void run() {
     initWindow();
+    loadObjModel();
     mainLoop();
     terminate();
   }
@@ -25,11 +26,14 @@ private:
   SDL_Renderer *renderer;
   SDL_Texture *screenTexture;
 
-  uint32_t WIDTH = 64;
-  uint32_t HEIGHT = 64;
+  uint32_t WIDTH = 300;
+  uint32_t HEIGHT = 300;
 
   FrameBuffer fb = FrameBuffer(WIDTH, HEIGHT);
   Model model;
+
+  std::vector<Vertex> outVertices;
+  bool isObjLoaded;
   void mainLoop() {
 
     bool running = true;
@@ -62,7 +66,7 @@ private:
       fb.clear();
 
       // drawLines();
-      loadObjModel();
+      drawModel();
 
       // draw into sdl texture and present
       SDL_UpdateTexture(screenTexture, nullptr, fb.data(), fb.pitch());
@@ -72,15 +76,7 @@ private:
     }
   }
 
-  void loadObjModel() {
-    std::vector<Vertex> outVertices;
-    auto isLoaded = model.loadObjModel(OBJ_DIR "/african_head/african_head.obj",
-                                       outVertices);
-    if (!isLoaded) {
-      std::cerr << "failed to load the obj model" << std::endl;
-      throw std::runtime_error("failed to load the model from disc");
-    }
-
+  void drawModel() {
     for (size_t i = 0; i < outVertices.size(); i += 3) {
       const Vertex &v0 = outVertices[i];
       const Vertex &v1 = outVertices[i + 1];
@@ -91,6 +87,16 @@ private:
       drawLine(Point(ax, ay, bx, by), fb, Color::Red());
       drawLine(Point(bx, by, cx, cy), fb, Color::Red());
       drawLine(Point(cx, cy, ax, ay), fb, Color::Red());
+    }
+  }
+
+  void loadObjModel() {
+
+    isObjLoaded = model.loadObjModel(OBJ_DIR "/african_head/african_head.obj",
+                                     outVertices);
+    if (!isObjLoaded) {
+      std::cerr << "failed to load the obj model" << std::endl;
+      throw std::runtime_error("failed to load the model from disc");
     }
   }
 
