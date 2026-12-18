@@ -3,10 +3,13 @@
 #include "Model.h"
 #include "SDL3/SDL.h"
 #include "glm/fwd.hpp"
+#include "glm/geometric.hpp"
 #include <cstddef>
 #include <iostream>
 #include <ostream>
+#include <random>
 #include <stdexcept>
+#include <utility>
 
 struct LineSegment {
   glm::ivec2 a, b;
@@ -69,9 +72,9 @@ private:
       fb.clear();
 
       // drawLines();
-      // drawModel();
+      drawModel();
 
-      drawTriangle(Triangle{{7, 45}, {35, 100}, {45, 60}}, fb, Color::Red());
+      // fillTriangle(Triangle{{7, 45}, {35, 100}, {45, 60}}, fb, Color::Red());
 
       // draw into sdl texture and present
       SDL_UpdateTexture(screenTexture, nullptr, fb.data(), fb.pitch());
@@ -82,13 +85,55 @@ private:
   }
 
   void drawModel() {
+    // fixed seed: same random color per triangle on every frame (no flicker)
+    std::mt19937 rng(42);
     for (size_t i = 0; i < outVertices.size(); i += 3) {
+      Color color{uint8_t(rng()), uint8_t(rng()), uint8_t(rng()), 255};
+
       const Vertex &v0 = outVertices[i];
       const Vertex &v1 = outVertices[i + 1];
       const Vertex &v2 = outVertices[i + 2];
-      drawTriangle({project(v0.position), project(v1.position),
-                    project(v2.position)},
-                   fb, Color::Red());
+
+      // backface culling: the camera looks down -z, so a face is visible
+      // only when its normal points toward +z
+      glm::vec3 n =
+          glm::cross(v1.position - v0.position, v2.position - v0.position);
+      if (n.z <= 0)
+        continue;
+
+      fillTriangle(
+          {project(v0.position), project(v1.position), project(v2.position)},
+          fb, color);
+    }
+  }
+
+  void fillTriangle(Triangle t, FrameBuffer &buffer, Color color) {
+    // sort the vertex using bubble sort
+    if (t.a.y > t.b.y)
+      std::swap(t.a, t.b);
+    if (t.a.y > t.c.y)
+      std::swap(t.a, t.c);
+    if (t.b.y > t.c.y)
+      std::swap(t.b, t.c);
+
+    int total = t.c.y - t.a.y; // height of the long edge a -> c
+    if (total == 0)
+      return; // flat triangle, nothing to fill
+
+    for (int y = t.a.y; y <= t.c.y; y++) {
+      // lower half uses short edge a -> b, upper half uses b -> c
+      bool upper = y > t.b.y || t.b.y == t.a.y;
+      glm::ivec2 start = upper ? t.b : t.a;
+      glm::ivec2 end = upper ? t.c : t.b;
+
+      // x on the long edge, and x on the short edge, for this row
+      float xLong = t.a.x + (t.c.x - t.a.x) * float(y - t.a.y) / total;
+      float xShort =
+          start.x + (end.x - start.x) * float(y - start.y) / (end.y - start.y);
+
+      // one horizontal line per row; drawLine orders left/right itself
+      drawLine(LineSegment(glm::ivec2(xLong, y), glm::ivec2(xShort, y)), buffer,
+               color);
     }
   }
 
@@ -108,9 +153,8 @@ private:
     }
   }
 
-  glm::ivec2
-  project(glm::vec3 v) { // First of all, (x,y) is an orthogonal
-                         // projection of the vector (x,y,z).
+  glm::ivec2 project(glm::vec3 v) { // First of all, (x,y) is an orthogonal
+                                    // projection of the vector (x,y,z).
     return glm::ivec2(
         (v.x + 1.) * WIDTH / 2, // Second, since the input models are scaled to
                                 // have fit in the [-1,1]^3 world coordinates,
