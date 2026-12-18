@@ -1,7 +1,12 @@
 
 #include "FrameBuffer.h"
+#include "Model.h"
 #include "SDL3/SDL.h"
+#include "glm/fwd.hpp"
+#include <cstddef>
 #include <iostream>
+#include <ostream>
+#include <stdexcept>
 
 struct Point {
   int ax, ay, bx, by;
@@ -24,6 +29,7 @@ private:
   uint32_t HEIGHT = 64;
 
   FrameBuffer fb = FrameBuffer(WIDTH, HEIGHT);
+  Model model;
   void mainLoop() {
 
     bool running = true;
@@ -55,7 +61,8 @@ private:
       // clear the screen
       fb.clear();
 
-      drawLines();
+      // drawLines();
+      loadObjModel();
 
       // draw into sdl texture and present
       SDL_UpdateTexture(screenTexture, nullptr, fb.data(), fb.pitch());
@@ -63,6 +70,38 @@ private:
       SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
       SDL_RenderPresent(renderer);
     }
+  }
+
+  void loadObjModel() {
+    std::vector<Vertex> outVertices;
+    auto isLoaded = model.loadObjModel(OBJ_DIR "/african_head/african_head.obj",
+                                       outVertices);
+    if (!isLoaded) {
+      std::cerr << "failed to load the obj model" << std::endl;
+      throw std::runtime_error("failed to load the model from disc");
+    }
+
+    for (size_t i = 0; i < outVertices.size(); i += 3) {
+      const Vertex &v0 = outVertices[i];
+      const Vertex &v1 = outVertices[i + 1];
+      const Vertex &v2 = outVertices[i + 2];
+      auto [ax, ay] = project(v0.position);
+      auto [bx, by] = project(v1.position);
+      auto [cx, cy] = project(v2.position);
+      drawLine(Point(ax, ay, bx, by), fb, Color::Red());
+      drawLine(Point(bx, by, cx, cy), fb, Color::Red());
+      drawLine(Point(cx, cy, ax, ay), fb, Color::Red());
+    }
+  }
+
+  std::tuple<int, int>
+  project(glm::vec3 v) { // First of all, (x,y) is an orthogonal
+                         // projection of the vector (x,y,z).
+    return {
+        (v.x + 1.) * WIDTH / 2, // Second, since the input models are scaled to
+                                // have fit in the [-1,1]^3 world coordinates,
+        (v.y + 1.) * HEIGHT / 2}; // we want to shift the vector (x,y) and then
+                                  // scale it to span the entire screen.
   }
 
   void drawLines() {
