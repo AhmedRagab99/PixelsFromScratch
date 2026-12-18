@@ -26,8 +26,9 @@ add_library(imgui_core STATIC
 target_include_directories(imgui_core PUBLIC external/imgui external/imgui/backends)
 target_link_libraries(imgui_core PUBLIC SDL3::SDL3)
 
-add_executable(PixelsFromScratch src/main.cpp src/FrameBuffer.h)
-target_link_libraries(PixelsFromScratch PRIVATE SDL3::SDL3
-    imgui_core
-    glm
-)
+# project options
+option(BUILD_RASTERIZATION "Build the Rasterization project" ON)
+
+if(BUILD_RASTERIZATION)
+    add_subdirectory(Rasterization)
+endif()
